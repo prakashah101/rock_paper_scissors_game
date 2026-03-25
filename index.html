@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rock Paper Scissors</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e11;
+      --panel: #17171c;
+      --border: #2a2a35;
+      --accent: #c8ff00;
+      --text: #e8e8f0;
+      --muted: #555566;
+      --win: #00e57a;
+      --lose: #ff4f4f;
+      --draw: #f0a500;
+      --shadow: 0 24px 60px rgba(0,0,0,0.6);
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      font-family: 'Syne', sans-serif;
+      background-image:
+        radial-gradient(ellipse at 15% 15%, rgba(200,255,0,0.04) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 85%, rgba(200,255,0,0.03) 0%, transparent 55%);
+      padding: 20px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+    }
+    .title {
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .round-badge {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--accent);
+      background: rgba(200,255,0,0.08);
+      border: 1px solid rgba(200,255,0,0.2);
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    .scoreboard {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+    .score-item { text-align: center; }
+    .score-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .score-val.you { color: var(--win); }
+    .score-val.cpu { color: var(--lose); }
+    .score-val.draw { color: var(--draw); }
+    .score-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+    .vs {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .battle {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.04);
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+    }
+    .battle::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 50%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.4;
+    }
+
+    .hands {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .hand-wrap { text-align: center; }
+    .hand-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hand {
+      font-size: 64px;
+      line-height: 1;
+      display: block;
+      transition: transform 0.3s;
+      filter: grayscale(0.2);
+    }
+
+    .hand.shake {
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateY(0); }
+      25% { transform: translateY(-12px); }
+      75% { transform: translateY(8px); }
+    }
+
+    .divider {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 18px;
+      color: var(--border);
+    }
+
+    .result-text {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      min-height: 32px;
+      transition: color 0.3s;
+    }
+    .result-text.win { color: var(--win); }
+    .result-text.lose { color: var(--lose); }
+    .result-text.draw { color: var(--draw); }
+    .result-text.idle { color: var(--muted); }
+
+    .result-detail {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    .choices {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .choice-btn {
+      background: #1e1e26;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      cursor: pointer;
+      font-size: 36px;
+      transition: background 0.15s, transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .choice-btn span.lbl {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .choice-btn:hover {
+      background: #28283a;
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(200,255,0,0.1);
+    }
+    .choice-btn:active { transform: scale(0.95); }
+
+    /* Reset button */
+    .btn-reset {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-reset:hover { border-color: var(--lose); color: var(--lose); }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="header">
+    <div class="title">Rock Paper Scissors</div>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-item">
+      <div class="score-val you" id="youScore">0</div>
+      <div class="score-label">You</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="score-item">
+      <div class="score-val draw" id="drawScore">0</div>
+      <div class="score-label">Draw</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="score-item">
+      <div class="score-val cpu" id="cpuScore">0</div>
+      <div class="score-label">CPU</div>
+    </div>
+  </div>
+
+  <div class="battle">
+    <div class="hands">
+      <div class="hand-wrap">
+        <div class="hand-label">You</div>
+        <span class="hand" id="yourHand">🤜</span>
+      </div>
+      <div class="divider">⚡</div>
+      <div class="hand-wrap">
+        <div class="hand-label">CPU</div>
+        <span class="hand" id="cpuHand">🤛</span>
+      </div>
+    </div>
+
+    <div class="result-text idle" id="resultText">Choose your move!</div>
+    <div class="result-detail" id="resultDetail"></div>
+
+    <div class="choices">
+      <button class="choice-btn" onclick="play(1)">🪨<span class="lbl">Rock</span></button>
+      <button class="choice-btn" onclick="play(2)">📄<span class="lbl">Paper</span></button>
+      <button class="choice-btn" onclick="play(3)">✂️<span class="lbl">Scissors</span></button>
+    </div>
+  </div>
+
+  <button class="btn-reset" onclick="resetGame()">↺ Reset Score</button>
+</div>
+
+
+<script>
+  const emoji = {1:"🪨",2:"📄",3:"✂️"};
+  const name  = {1:"Rock",2:"Paper",3:"Scissors"};
+
+  let you=0, cpu=0, draw=0;
+
+  function play(user) {
+    let comp = Math.floor(Math.random()*3) + 1;
+
+    document.getElementById("yourHand").textContent = emoji[user];
+    document.getElementById("cpuHand").textContent = emoji[comp];
+
+    let result = "";
+
+    if (user == comp) {
+      result = "Draw!";
+      draw++;
+      document.getElementById("drawScore").textContent = draw;
+    } 
+    else if (
+      (user==1 && comp==3) ||
+      (user==2 && comp==1) ||
+      (user==3 && comp==2)
+    ) {
+      result = "You Win!";
+      you++;
+      document.getElementById("youScore").textContent = you;
+    } 
+    else {
+      result = "You Lose!";
+      cpu++;
+      document.getElementById("cpuScore").textContent = cpu;
+    }
+
+    document.getElementById("result").textContent = result;
+  }
+
+  function resetGame() {
+    you=cpu=draw=0;
+    document.getElementById("youScore").textContent = 0;
+    document.getElementById("cpuScore").textContent = 0;
+    document.getElementById("drawScore").textContent = 0;
+    document.getElementById("yourHand").textContent = "❓";
+    document.getElementById("cpuHand").textContent = "❓";
+    document.getElementById("result").textContent = "Choose a move!";
+  }
+</script>
+
+</body>
+</html>
